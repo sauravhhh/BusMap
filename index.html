@@ -63,6 +63,9 @@
   .via { color:#888; font-size:12px; line-height:1.6; }
   .tnote { font-size:10px; color:#b0b0b0; margin-top:8px; line-height:1.6; }
   .thint { font-size:11px; color:#aaa; margin-top:8px; }
+  #shareTripBtn { width:100%; margin-top:10px; background:#111; color:#fff; border:none; min-height:44px; border-radius:999px; font-size:14px; font-weight:600; cursor:pointer; transition:opacity .15s,transform .1s; }
+  #shareTripBtn:active { transform:scale(.98); }
+  #shareTripBtn:disabled { background:#f4f4f4; color:#aaa; cursor:default; transform:none; }
   .leaflet-popup-content-wrapper { border-radius:12px; box-shadow:0 6px 24px rgba(0,0,0,.12); }
   .leaflet-popup-content { font-size:13.5px; line-height:1.55; margin:13px 15px; }
   #mapLoading { position:fixed; inset:0; z-index:900; display:flex; align-items:center; justify-content:center; background:#f7f7f5; color:#888; font-size:14px; font-weight:600; transition:opacity .3s; pointer-events:none; } #mapLoading.done { opacity:0; }
@@ -82,25 +85,28 @@
 <div class="topbar">
   <div class="logo"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="32" rx="7" fill="#fff"/><rect x="14" y="18" width="36" height="12" rx="2" fill="#111"/><circle cx="20" cy="48" r="5" fill="#fff"/><circle cx="44" cy="48" r="5" fill="#fff"/></svg></div>
   <h1>CityBus</h1>
-  <button class="tlink" id="planToggle" aria-pressed="false">Plan</button>
-  <button class="tlink on" id="panelToggle" aria-pressed="true">Routes</button>
 </div>
 
 <div class="panel" id="panel">
   <div class="grab" id="grab"><span></span></div>
   <div class="tools">
-    <label class="sr-only" for="search">Search route number or place</label><input id="search" type="search" placeholder="Search route no. or place…" autocomplete="off" enterkeyhint="search">
+    <label class="sr-only" for="search">Search route number or place</label><input id="search" type="search" placeholder="Search route, place, or A to B…" autocomplete="off" enterkeyhint="search">
     <button class="tbtn on" id="btnAll" aria-pressed="true">All</button>
     <button class="tbtn" id="btnNone" aria-pressed="false">None</button>
   </div>
   <div id="tripBox" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px;">
+      <b style="font-size:14px;">Find bus</b>
+      <button id="tripClose" aria-label="Close find bus" style="background:#f4f4f4;border:none;width:36px;height:36px;border-radius:50%;font-size:15px;color:#666;cursor:pointer;">&#10005;</button>
+    </div>
     <div style="display:flex;gap:10px;align-items:center;margin:4px 0;">
       <label class="sr-only" for="fromSel">From stop</label><select id="fromSel" class="tsel" autocomplete="off"></select>
       <button id="swapBtn" title="Swap" aria-label="Swap from and to stops">&#8646;</button>
       <label class="sr-only" for="toSel">To stop</label><select id="toSel" class="tsel" autocomplete="off"></select>
     </div>
+    <button id="shareTripBtn" disabled>Share link</button>
     <div id="tripResult"></div>
-    <div class="thint">Tip: with Plan on, you can also tap two stops on the map.</div>
+    <div class="thint">Tip: search &ldquo;Khanapara to Jalukbari&rdquo;, tap two stops on the map, or share the link.</div>
   </div>
   <div class="count" id="routeCount"></div>
   <div id="routeList"></div>
@@ -281,11 +287,7 @@ document.getElementById("btnNone").onclick = () => {
   document.getElementById("btnNone").classList.add("on"); document.getElementById("btnNone").setAttribute("aria-pressed","true"); document.getElementById("btnAll").classList.remove("on"); document.getElementById("btnAll").setAttribute("aria-pressed","false");
   render(document.getElementById("search").value);
 };
-const togglePanel = () => {
-  panel.classList.toggle("hidden");
-  const pt=document.getElementById("panelToggle"); pt.classList.toggle("on", !panel.classList.contains("hidden")); pt.setAttribute("aria-pressed", !panel.classList.contains("hidden"));
-};
-document.getElementById("panelToggle").onclick = togglePanel;
+const togglePanel = () => { panel.classList.toggle("hidden"); };
 document.getElementById("grab").onclick = togglePanel;
 
 /* ============ TRIP PLANNER ============ */
@@ -294,7 +296,7 @@ const fromSel = document.getElementById("fromSel"), toSel = document.getElementB
 fromSel.add(new Option("From…", "")); toSel.add(new Option("To…", ""));
 stopNames.forEach(n => { fromSel.add(new Option(n, n)); toSel.add(new Option(n, n)); });
 fromSel.value = ""; toSel.value = "";   // always start with none selected
-window.addEventListener("pageshow", e => { if (e.persisted) { fromSel.value = ""; toSel.value = ""; } });
+window.addEventListener("pageshow", e => { if (e.persisted && !new URLSearchParams(location.search).has("from") && !new URLSearchParams(location.search).has("to")) { fromSel.value = ""; toSel.value = ""; } });
 
 let tripMode = false, tripFrom = null, tripTo = null;
 const tripLayer = L.layerGroup().addTo(map);
@@ -316,12 +318,60 @@ function pathDist(names) {
 const mins = km => Math.max(1, Math.round(km/20*60));   // ~20 km/h city average
 const rBadge = r => "<span class='rnum' style='background:" + colorFor(ROUTES.indexOf(r)) + ";min-width:28px;height:28px;font-size:12px;'>" + r.n + "</span>";
 
+/* ---- shareable deep links: ?from=Khanapara&to=Jalukbari ---- */
+const normStop = v => (v || "").toLowerCase().replace(/[-_]+/g, " ").replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+function findStop(v) {
+  if (!v) return "";
+  if (STOPS[v]) return v;
+  const n = normStop(v);
+  return stopNames.find(x => normStop(x) === n) || "";
+}
+function tripURL() {
+  const u = new URL(location.href);
+  u.search = "";
+  if (fromSel.value) u.searchParams.set("from", fromSel.value);
+  if (toSel.value) u.searchParams.set("to", toSel.value);
+  u.hash = "";
+  return u.toString();
+}
+function syncTripURL() {
+  try { history.replaceState(null, "", tripURL()); } catch (e) {}
+  const btn = document.getElementById("shareTripBtn");
+  btn.disabled = !(fromSel.value && toSel.value && fromSel.value !== toSel.value);
+  document.title = btn.disabled ? "CityBus" : fromSel.value + " \u2192 " + toSel.value + " bus \u00b7 CityBus";
+}
+document.getElementById("shareTripBtn").onclick = async () => {
+  const btn = document.getElementById("shareTripBtn");
+  const url = tripURL();
+  const text = "Bus from " + fromSel.value + " to " + toSel.value;
+  if (navigator.share) {
+    try { await navigator.share({ title: "CityBus", text, url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  let copied = false;
+  try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
+  if (!copied) {
+    const ta = document.createElement("textarea");
+    ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { copied = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+  }
+  if (copied) {
+    btn.textContent = "Link copied \u2713";
+    setTimeout(() => { btn.textContent = "Share link"; }, 2000);
+  } else {
+    window.prompt("Copy this link:", url);
+  }
+};
+
 function planTrip() {
   tripLayer.clearLayers();
   const a = fromSel.value, b = toSel.value;
   const res = document.getElementById("tripResult");
   if (!a || !b || a === b) {
     res.innerHTML = "<div style='font-size:12px;color:#666;padding:6px 0;'>Pick two different stops to plan your trip.</div>";
+    syncTripURL();
     return;
   }
   let html = "", pathNames = null, transfer = null;
@@ -385,6 +435,7 @@ function planTrip() {
     if (transfer) mk(transfer, "#e8a013");
     map.fitBounds(L.latLngBounds(ll).pad(0.2));
   }
+  syncTripURL();
 }
 
 function tapStop(name) {
@@ -396,6 +447,7 @@ function tapStop(name) {
     toSel.value = ""; tripLayer.clearLayers();
     document.getElementById("tripResult").innerHTML =
       "<div style='font-size:12px;color:#666;padding:6px 0;'>From: <b>" + tripFrom + "</b> — now tap your destination stop.</div>";
+    syncTripURL();
   }
 }
 
@@ -403,25 +455,65 @@ fromSel.onchange = planTrip; toSel.onchange = planTrip;
 document.getElementById("swapBtn").onclick = () => {
   const t = fromSel.value; fromSel.value = toSel.value; toSel.value = t; planTrip();
 };
-document.getElementById("planToggle").onclick = () => {
-  tripMode = !tripMode;
-  document.getElementById("planToggle").classList.toggle("on", tripMode); document.getElementById("planToggle").setAttribute("aria-pressed", tripMode);
+function setTripMode(on, preserve) {
+  tripMode = on;
   document.getElementById("tripBox").style.display = tripMode ? "block" : "none";
   document.getElementById("btnAll").style.display = tripMode ? "none" : "";
   document.getElementById("btnNone").style.display = tripMode ? "none" : "";
+  document.getElementById("routeList").style.display = tripMode ? "none" : "";
+  document.getElementById("routeCount").style.display = tripMode ? "none" : "";
   if (tripMode) {
     panel.classList.remove("hidden");
-    fromSel.value = ""; toSel.value = "";
-    tripFrom = tripTo = null;
+    if (!preserve) { fromSel.value = ""; toSel.value = ""; tripFrom = tripTo = null; }
     ROUTES.forEach(r => map.removeLayer(routeLayers[r.n]));   // no routes shown in Plan — only your trip
     planTrip();
   } else {
     tripLayer.clearLayers(); tripFrom = tripTo = null;
     ROUTES.forEach(r => { if (visible.has(r.n) && !map.hasLayer(routeLayers[r.n])) routeLayers[r.n].addTo(map); });
   }
+}
+document.getElementById("tripClose").onclick = () => {
+  setTripMode(false, false);
+  fromSel.value = ""; toSel.value = "";
+  syncTripURL();
+  const inp = document.getElementById("search"); inp.value = ""; render("");
 };
 
+/* open Find bus from search text like "Khanapara to Jalukbari" */
+function findStopLoose(v) {
+  const exact = findStop(v);
+  if (exact) return exact;
+  const n = normStop(v);
+  if (n.length < 3) return "";
+  const hits = stopNames.filter(x => normStop(x).includes(n));
+  return hits.length === 1 ? hits[0] : "";
+}
+function trySearchTrip(q, loose) {
+  const m = (q || "").split(/\s+(?:to|→)\s+|\s*->\s*/i);
+  if (m.length !== 2) return false;
+  const f = loose ? findStopLoose(m[0]) : findStop(m[0]);
+  const t = loose ? findStopLoose(m[1]) : findStop(m[1]);
+  if (!f || !t || f === t) return false;
+  fromSel.value = f; toSel.value = t; tripFrom = f; tripTo = t;
+  if (!tripMode) setTripMode(true, true); else planTrip();
+  return true;
+}
+document.getElementById("search").addEventListener("input", e => trySearchTrip(e.target.value, false));
+document.getElementById("search").addEventListener("keydown", e => {
+  if (e.key === "Enter") trySearchTrip(e.target.value, true);
+});
+
 render("");
+
+/* open Plan straight from a shared link: ?from=...&to=... */
+(function initDeepLink() {
+  const q = new URLSearchParams(location.search);
+  const f = findStop(q.get("from")), t = findStop(q.get("to"));
+  if (!f && !t) return;
+  fromSel.value = f; toSel.value = t;
+  tripFrom = f || null; tripTo = t || null;
+  setTripMode(true, true);
+})();
 
 /* register service worker for installable offline PWA */
 if ("serviceWorker" in navigator) {
