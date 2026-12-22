@@ -32,7 +32,14 @@
   .panel.hidden { transform:translateY(102%); }
   .grab { padding:12px 0 4px; text-align:center; cursor:pointer; min-height:28px; }
   .grab span { display:inline-block; width:42px; height:4px; border-radius:2px; background:#dedede; }
-  .tools { display:flex; gap:8px; padding:10px 16px 8px; align-items:center; }
+  .easyhead{padding:2px 16px 4px}.easyhead b{font-size:19px;letter-spacing:-.3px}.easyhead div{font-size:13px;color:#777;margin-top:2px}
+  .modebar{display:flex;gap:8px;padding:8px 16px 2px}.modebtn{flex:1;min-height:46px;border:1px solid #e5e5e5;background:#fff;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer}.modebtn.on{background:#111;color:#fff;border-color:#111}
+  .quick{display:flex;gap:7px;overflow-x:auto;padding:8px 16px 2px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}.chip{white-space:nowrap;border:1px solid #e8e8e8;background:#f7f7f7;border-radius:999px;padding:9px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+  .tools { display:flex; gap:8px; padding:8px 16px 8px; align-items:center; }
+  .rrow.sel{background:#f1f1f1;box-shadow:inset 0 0 0 1px #ddd}
+  #routeDetail{display:none;margin:4px 16px 8px;padding:13px 14px;border:1px solid #eee;border-radius:14px;background:#fcfcfc;font-size:13px;line-height:1.55}
+  #routeDetail button{margin-top:9px;background:#111;color:#fff;border:none;border-radius:999px;min-height:38px;padding:0 15px;font-weight:700;cursor:pointer}
+  .flabel{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
   #search { flex:1; border:1px solid #e8e8e8; background:#f7f7f7; border-radius:12px; padding:0 14px; min-height:44px; font-size:16px; outline:none; min-width:0; color:#111; } #search::placeholder { color:#9a9a9a; font-size:14px; }
   #search:focus { border-color:#111; background:#fff; }
   .tbtn { background:#f4f4f4; border:none; font-size:13px; font-weight:600; color:#666; cursor:pointer; padding:0 14px; min-height:40px; border-radius:999px; transition:background .15s,color .15s,transform .1s; }
@@ -89,26 +96,35 @@
 
 <div class="panel" id="panel">
   <div class="grab" id="grab"><span></span></div>
-  <div class="tools">
-    <label class="sr-only" for="search">Search route number or place</label><input id="search" type="search" placeholder="Search route, place, or A to B…" autocomplete="off" enterkeyhint="search">
+  <div class="easyhead"><b>Where do you want to go?</b><div>Search a place, or type Khanapara to Jalukbari</div></div>
+  <div class="modebar"><button class="modebtn" id="modeFind">Find bus</button><button class="modebtn on" id="modeRoutes">See routes</button></div>
+  <div class="quick" id="quick">
+    <button class="chip" data-trip="Khanapara|Jalukbari">Khanapara → Jalukbari</button>
+    <button class="chip" data-trip="Paltan Bazar|Jagiroad">Paltan Bazar → Jagiroad</button>
+    <button class="chip" data-trip="Paltan Bazar|LGBI Airport">Paltan Bazar → Airport</button>
+    <button class="chip" data-trip="Ganeshguri|Kamakhya Temple">Ganeshguri → Kamakhya</button>
   </div>
+  <div class="tools">
+    <label class="sr-only" for="search">Search route number or place</label><input id="search" type="search" placeholder="Place, route no, or A to B…" autocomplete="off" enterkeyhint="search">
+  </div>
+  <div id="routeDetail"></div>
   <div id="tripBox" style="display:none;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px;">
-      <b style="font-size:14px;">Find bus</b>
+      <b style="font-size:16px;">Find bus</b>
       <button id="tripClose" aria-label="Close find bus" style="background:#f4f4f4;border:none;width:36px;height:36px;border-radius:50%;font-size:15px;color:#666;cursor:pointer;">&#10005;</button>
     </div>
     <div style="display:flex;gap:10px;align-items:center;margin:4px 0;">
-      <label class="sr-only" for="fromSel">From stop</label><select id="fromSel" class="tsel" autocomplete="off"></select>
+      <div style="flex:1;min-width:0"><div class="flabel">From</div><select id="fromSel" class="tsel" style="width:100%" autocomplete="off"></select></div>
       <button id="swapBtn" title="Swap" aria-label="Swap from and to stops">&#8646;</button>
-      <label class="sr-only" for="toSel">To stop</label><select id="toSel" class="tsel" autocomplete="off"></select>
+      <div style="flex:1;min-width:0"><div class="flabel">To</div><select id="toSel" class="tsel" style="width:100%" autocomplete="off"></select></div>
     </div>
     <button id="shareTripBtn" disabled>Share link</button>
     <div id="tripResult"></div>
-    <div class="thint">Tip: search &ldquo;Khanapara to Jalukbari&rdquo;, tap two stops on the map, or share the link.</div>
+    <div class="thint">Tap two stops on the map, or share this trip link.</div>
   </div>
   <div class="count" id="routeCount"></div>
   <div id="routeList"></div>
-  <div class="src">Routes: RTA Kamrup (M) 2019 &middot; ASTC SCR list. Schematic map — some stops approximate. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</div>
+  <details class="src"><summary>About routes</summary>Routes: RTA Kamrup (M) 2019 &middot; ASTC SCR list. Schematic map — some stops approximate. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</details>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -243,27 +259,15 @@ function render(filter) {
     if (q && !hay.includes(q)) return;
     shown++;
     const row = document.createElement("div");
-    row.className = "rrow" + (visible.has(r.n) ? "" : " off");
+    row.className = "rrow" + (selectedRoute === r.n ? " sel" : "");
     row.setAttribute("role", "button"); row.tabIndex = 0;
     row.setAttribute("aria-pressed", visible.has(r.n));
     row.setAttribute("aria-label", "Route " + r.n + ", " + r.from + " to " + r.to);
-    row.innerHTML = "<span class='dot' style='background:" + colorFor(i) + "'></span>" +
-      "<span class='rlabel'><b>" + r.n + "</b>" + r.from + " &rarr; " + r.to + "</span>" +
+    row.innerHTML = "<span class='rnum' style='background:" + colorFor(i) + "'>" + r.n + "</span>" +
+      "<span class='rlabel'><b>" + r.from + " &rarr; " + r.to + "</b><br><span style='color:#888;font-size:12px'>Tap to see stops</span></span>" +
       "<span class='rmeta'>" + r.stops.length + " stops</span>";
-    row.onclick = () => {
-      if (visible.has(r.n)) { visible.delete(r.n); map.removeLayer(routeLayers[r.n]); }
-      else { visible.add(r.n); routeLayers[r.n].addTo(map); }
-      row.classList.toggle("off");
-      row.setAttribute("aria-pressed", visible.has(r.n));
-    };
+    row.onclick = () => selectRoute(r);
     row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); row.onclick(); } };
-    row.ondblclick = () => { // isolate on double tap
-      visible.clear();
-      ROUTES.forEach(x => map.removeLayer(routeLayers[x.n]));
-      visible.add(r.n); routeLayers[r.n].addTo(map);
-      map.fitBounds(routeLayers[r.n].getBounds().pad(0.15));
-      render(document.getElementById("search").value);
-    };
     listEl.appendChild(row);
   });
   document.getElementById("routeCount").textContent = shown + (shown === 1 ? " route" : " routes");
@@ -277,6 +281,33 @@ function render(filter) {
 document.getElementById("search").addEventListener("input", e => render(e.target.value));
 const togglePanel = () => { panel.classList.toggle("hidden"); };
 document.getElementById("grab").onclick = togglePanel;
+
+
+let selectedRoute = null;
+function selectRoute(r) {
+  selectedRoute = r.n;
+  visible.clear(); visible.add(r.n);
+  ROUTES.forEach(x => { if (x.n === r.n) { if(!map.hasLayer(routeLayers[x.n])) routeLayers[x.n].addTo(map); } else map.removeLayer(routeLayers[x.n]); });
+  map.fitBounds(routeLayers[r.n].getBounds().pad(0.15));
+  const d = document.getElementById("routeDetail");
+  d.style.display = "block";
+  d.innerHTML = "<b>Route " + r.n + ": " + r.from + " &rarr; " + r.to + "</b><br><span class='via'>" + r.stops.join(" &rarr; ") + "</span><br><button id='showAllRoutes'>Show all routes</button>";
+  document.getElementById("showAllRoutes").onclick = showAllRoutes;
+  render(document.getElementById("search").value);
+}
+function showAllRoutes() {
+  selectedRoute = null;
+  visible.clear(); ROUTES.forEach(r => { visible.add(r.n); if(!map.hasLayer(routeLayers[r.n])) routeLayers[r.n].addTo(map); });
+  document.getElementById("routeDetail").style.display = "none";
+  render(document.getElementById("search").value);
+}
+document.getElementById("modeFind").onclick = () => setTripMode(true, false);
+document.getElementById("modeRoutes").onclick = () => { setTripMode(false, false); showAllRoutes(); };
+document.querySelectorAll("#quick .chip").forEach(ch => ch.onclick = () => {
+  const [f,t] = ch.dataset.trip.split("|");
+  document.getElementById("fromSel").value = f; document.getElementById("toSel").value = t;
+  setTripMode(true, true);
+});
 
 /* ============ TRIP PLANNER ============ */
 const stopNames = Object.keys(STOPS).sort();
@@ -448,6 +479,10 @@ function setTripMode(on, preserve) {
   document.getElementById("tripBox").style.display = tripMode ? "block" : "none";
   document.getElementById("routeList").style.display = tripMode ? "none" : "";
   document.getElementById("routeCount").style.display = tripMode ? "none" : "";
+  document.getElementById("quick").style.display = tripMode ? "none" : "";
+  document.getElementById("routeDetail").style.display = tripMode ? "none" : (selectedRoute ? "block" : "none");
+  document.getElementById("modeFind").classList.toggle("on", tripMode);
+  document.getElementById("modeRoutes").classList.toggle("on", !tripMode);
   if (tripMode) {
     panel.classList.remove("hidden");
     if (!preserve) { fromSel.value = ""; toSel.value = ""; tripFrom = tripTo = null; }
