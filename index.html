@@ -97,8 +97,8 @@
 <div class="panel" id="panel">
   <div class="grab" id="grab"><span></span></div>
   <div class="easyhead"><b>Where do you want to go?</b><div>Search a place, or type Khanapara to Jalukbari</div></div>
-  <div class="modebar"><button class="modebtn" id="modeFind">Find bus</button><button class="modebtn on" id="modeRoutes">See routes</button></div>
-  <div class="quick" id="quick">
+  <div class="modebar"><button class="modebtn on" id="modeFind">Find bus</button><button class="modebtn" id="modeRoutes">See routes</button></div>
+  <div class="quick" id="quick" style="display:none;">
     <button class="chip" data-trip="Khanapara|Jalukbari">Khanapara → Jalukbari</button>
     <button class="chip" data-trip="Paltan Bazar|Jagiroad">Paltan Bazar → Jagiroad</button>
     <button class="chip" data-trip="Paltan Bazar|LGBI Airport">Paltan Bazar → Airport</button>
@@ -108,7 +108,7 @@
     <label class="sr-only" for="search">Search route number or place</label><input id="search" type="search" placeholder="Place, route no, or A to B…" autocomplete="off" enterkeyhint="search">
   </div>
   <div id="routeDetail"></div>
-  <div id="tripBox" style="display:none;">
+  <div id="tripBox">
     <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px;">
       <b style="font-size:16px;">Find bus</b>
       <button id="tripClose" aria-label="Close find bus" style="background:#f4f4f4;border:none;width:36px;height:36px;border-radius:50%;font-size:15px;color:#666;cursor:pointer;">&#10005;</button>
@@ -122,8 +122,8 @@
     <div id="tripResult"></div>
     <div class="thint">Tap two stops on the map, or share this trip link.</div>
   </div>
-  <div class="count" id="routeCount"></div>
-  <div id="routeList"></div>
+  <div class="count" id="routeCount" style="display:none;"></div>
+  <div id="routeList" style="display:none;"></div>
   <details class="src"><summary>About routes</summary>Routes: RTA Kamrup (M) 2019 &middot; ASTC SCR list. Schematic map — some stops approximate. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</details>
 </div>
 
@@ -530,7 +530,7 @@ render("");
 (function initDeepLink() {
   const q = new URLSearchParams(location.search);
   const f = findStop(q.get("from")), t = findStop(q.get("to"));
-  if (!f && !t) return;
+  if (!f && !t) { setTripMode(true, true); return; }
   fromSel.value = f; toSel.value = t;
   tripFrom = f || null; tripTo = t || null;
   setTripMode(true, true);
