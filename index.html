@@ -91,8 +91,6 @@
   <div class="grab" id="grab"><span></span></div>
   <div class="tools">
     <label class="sr-only" for="search">Search route number or place</label><input id="search" type="search" placeholder="Search route, place, or A to B…" autocomplete="off" enterkeyhint="search">
-    <button class="tbtn on" id="btnAll" aria-pressed="true">All</button>
-    <button class="tbtn" id="btnNone" aria-pressed="false">None</button>
   </div>
   <div id="tripBox" style="display:none;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px;">
@@ -277,16 +275,6 @@ function render(filter) {
   }
 }
 document.getElementById("search").addEventListener("input", e => render(e.target.value));
-document.getElementById("btnAll").onclick = () => {
-  ROUTES.forEach(r => { visible.add(r.n); if(!map.hasLayer(routeLayers[r.n])) routeLayers[r.n].addTo(map); });
-  document.getElementById("btnAll").classList.add("on"); document.getElementById("btnAll").setAttribute("aria-pressed","true"); document.getElementById("btnNone").classList.remove("on"); document.getElementById("btnNone").setAttribute("aria-pressed","false");
-  render(document.getElementById("search").value);
-};
-document.getElementById("btnNone").onclick = () => {
-  visible.clear(); ROUTES.forEach(r => map.removeLayer(routeLayers[r.n]));
-  document.getElementById("btnNone").classList.add("on"); document.getElementById("btnNone").setAttribute("aria-pressed","true"); document.getElementById("btnAll").classList.remove("on"); document.getElementById("btnAll").setAttribute("aria-pressed","false");
-  render(document.getElementById("search").value);
-};
 const togglePanel = () => { panel.classList.toggle("hidden"); };
 document.getElementById("grab").onclick = togglePanel;
 
@@ -458,8 +446,6 @@ document.getElementById("swapBtn").onclick = () => {
 function setTripMode(on, preserve) {
   tripMode = on;
   document.getElementById("tripBox").style.display = tripMode ? "block" : "none";
-  document.getElementById("btnAll").style.display = tripMode ? "none" : "";
-  document.getElementById("btnNone").style.display = tripMode ? "none" : "";
   document.getElementById("routeList").style.display = tripMode ? "none" : "";
   document.getElementById("routeCount").style.display = tripMode ? "none" : "";
   if (tripMode) {
